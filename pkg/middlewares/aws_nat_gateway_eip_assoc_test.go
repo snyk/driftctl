@@ -14,6 +14,7 @@ func TestAwsNatGatewayEipAssoc_Execute(t *testing.T) {
 	tests := []struct {
 		name     string
 		input    []*resource.Resource
+		state    []*resource.Resource
 		expected []*resource.Resource
 	}{
 		{
@@ -80,11 +81,59 @@ func TestAwsNatGatewayEipAssoc_Execute(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "test eip assoc kept when matching managed eip exists in state",
+			input: []*resource.Resource{
+				{
+					Id:   "nat-0a5408508b19ef490",
+					Type: aws.AwsNatGatewayResourceType,
+					Attrs: &resource.Attributes{
+						"allocation_id": "eipalloc-0f3e9fff457bb770b",
+					},
+				},
+				{
+					Id:   "eipassoc-0d32af6acf31df913",
+					Type: aws.AwsEipAssociationResourceType,
+					Attrs: &resource.Attributes{
+						"allocation_id": "eipalloc-0f3e9fff457bb770b",
+					},
+				},
+			},
+			state: []*resource.Resource{
+				{
+					Id:   "eipalloc-0f3e9fff457bb770b",
+					Type: aws.AwsEipResourceType,
+					Attrs: &resource.Attributes{
+						"association_id": "eipassoc-0d32af6acf31df913",
+					},
+				},
+			},
+			expected: []*resource.Resource{
+				{
+					Id:   "nat-0a5408508b19ef490",
+					Type: aws.AwsNatGatewayResourceType,
+					Attrs: &resource.Attributes{
+						"allocation_id": "eipalloc-0f3e9fff457bb770b",
+					},
+				},
+				{
+					Id:   "eipassoc-0d32af6acf31df913",
+					Type: aws.AwsEipAssociationResourceType,
+					Attrs: &resource.Attributes{
+						"allocation_id": "eipalloc-0f3e9fff457bb770b",
+					},
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			middleware := NewAwsNatGatewayEipAssoc()
-			err := middleware.Execute(&tt.input, &[]*resource.Resource{})
+			state := tt.state
+			if state == nil {
+				state = []*resource.Resource{}
+			}
+			err := middleware.Execute(&tt.input, &state)
 			if err != nil {
 				t.Fatal(err)
 			}
